@@ -34,6 +34,8 @@ npm run build   # lager public/ med obfuskert, hashet script
 
 I `public/` ligger **ingen inline-kode**: `game.js` er flyttet ut i `g-<hash>.js`, obfuskert (strenger RC4-kodet, identifikatorer forkortet). Kilden i `src/` publiseres ikke.
 
+Den bygde siden er også låst mot endring: `<script>` og CSS har **SRI-hasher** (`integrity="sha384-…"`), så nettleseren nekter å bruke filene hvis innholdet er endret, og obfuskeringen har **selvforsvar** slik at formatert eller redigert kode slutter å virke. I tillegg forbyr CSP all inline-kode.
+
 > Obfuskering er ikke kryptering: nettleseren må kunne kjøre koden, så den kan alltid leses med nok innsats. Den gjør bare kopiering og tukling mye vanskeligere. Spillet har ingen hemmeligheter i koden.
 
 ## Teknisk
