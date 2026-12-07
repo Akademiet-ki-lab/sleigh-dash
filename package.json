@@ -1,0 +1,13 @@
+{
+  "name": "sleigh-dash",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Sleigh Dash - pikselspill der Claude-nissen leverer gaver i skorsteiner",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "javascript-obfuscator": "^5.1.0"
+  }
+}

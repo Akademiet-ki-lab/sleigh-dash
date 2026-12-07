@@ -17,8 +17,24 @@ Mål: lever 24 gaver, men du har **maks 28 gaver totalt** – du kan altså bomm
 
 ## Filer
 
-- `index.html` – hele spillet (canvas, lyd og grafikk i én fil)
-- `fonts/` – pikselfonten Silkscreen (SIL Open Font License), hostet lokalt
+- `src/index.html` – siden (HTML + CSS)
+- `src/game.js` – hele spillet (lesbar kildekode, canvas/lyd/grafikk)
+- `src/fonts/` – pikselfonten Silkscreen (SIL Open Font License), hostet lokalt
+- `build.mjs` – bygger den publiserte versjonen til `public/`
+- `vercel.json` – Vercel kjører `npm run build` og publiserer `public/`
+
+## Utvikle og bygge
+
+Under utvikling: åpne `src/index.html` direkte i nettleseren (skriptet er en vanlig ekstern fil).
+
+```
+npm install
+npm run build   # lager public/ med obfuskert, hashet script
+```
+
+I `public/` ligger **ingen inline-kode**: `game.js` er flyttet ut i `g-<hash>.js`, obfuskert (strenger RC4-kodet, identifikatorer forkortet). Kilden i `src/` publiseres ikke.
+
+> Obfuskering er ikke kryptering: nettleseren må kunne kjøre koden, så den kan alltid leses med nok innsats. Den gjør bare kopiering og tukling mye vanskeligere. Spillet har ingen hemmeligheter i koden.
 
 ## Teknisk
 
