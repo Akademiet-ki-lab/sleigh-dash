@@ -24,12 +24,13 @@ const obfuscated = JavaScriptObfuscator.obfuscate(source, {
   splitStrings: false,
   controlFlowFlattening: false,   // for tregt for en 60 fps-løkke
   deadCodeInjection: false,
-  selfDefending: false,
+  selfDefending: true,            // koden slutter å virke hvis den formateres/endres
   debugProtection: false,
   disableConsoleOutput: false,
   sourceMap: false,
 }).getObfuscatedCode();
 
+const sri = (data) => 'sha384-' + createHash('sha384').update(data).digest('base64');
 const hash = createHash('sha256').update(obfuscated).digest('hex').slice(0, 10);
 const file = `g-${hash}.js`;
 writeFileSync(`public/${file}`, obfuscated);
@@ -46,7 +47,12 @@ const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; font-src '
   "base-uri 'none'; form-action 'none'";
 
 let html = readFileSync('src/index.html', 'utf8');
-for (const [needle, repl] of [['src="game.js"', `src="${file}"`], ['href="style.css"', `href="${cssFile}"`]]) {
+// Subresource Integrity: nettleseren nekter å kjøre/bruke filene hvis innholdet er endret
+const jsSri = sri(obfuscated), cssSri = sri(css);
+for (const [needle, repl] of [
+  ['src="game.js"', `src="${file}" integrity="${jsSri}" crossorigin="anonymous"`],
+  ['href="style.css"', `href="${cssFile}" integrity="${cssSri}" crossorigin="anonymous"`],
+]) {
   if (!html.includes(needle)) throw new Error(`src/index.html mangler ${needle}`);
   html = html.replace(needle, repl);
 }
@@ -55,4 +61,4 @@ if (/<style|\sstyle=|<script>|\son\w+=/i.test(html)) throw new Error('HTML inneh
 writeFileSync('public/index.html', html);
 cpSync('src/fonts', 'public/fonts', { recursive: true });
 
-console.log(`bygget public/ (${file} ${(obfuscated.length / 1024).toFixed(0)} kB, ${cssFile} ${(css.length / 1024).toFixed(1)} kB)`);
+console.log(`bygget public/ (${file} ${(obfuscated.length / 1024).toFixed(0)} kB, ${cssFile} ${(css.length / 1024).toFixed(1)} kB, SRI på begge)`);
