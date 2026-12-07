@@ -13,7 +13,7 @@ Et lite pikselspill i nettleseren: fly sleden over natthimmelen og slipp gaver n
 | M | Lyd av/på |
 | Esc | Tilbake til menyen |
 
-Mål: lever 24 gaver. Husene har ulik høyde og skorsteinen står på ulik side av taket, så timingen må tilpasses hvert hus.
+Mål: lever 24 gaver, men du har **maks 28 gaver totalt** – du kan altså bomme på 4. Går du tom før alle husene er levert, er runden over. Husene har ulik høyde og skorsteinen står på ulik side av taket, så timingen må tilpasses hvert hus.
 
 ## Filer
 

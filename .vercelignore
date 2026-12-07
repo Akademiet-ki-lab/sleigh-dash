@@ -1,0 +1,6 @@
+.env.local
+.env*
+.git
+.vercel
+README.md
+.DS_Store
