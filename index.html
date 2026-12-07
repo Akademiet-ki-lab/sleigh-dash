@@ -79,6 +79,7 @@
   const GROUND = 444;
   const VW = 168;
   const GOAL = 24;
+  const MAX_GIFTS = 28;        // total presents you get per run
   const GRAV = 820;
   const SLEIGH_X = 221, SLEIGH_Y = 26, ZS = 0.27;
   const DROP_X = 294;
@@ -418,7 +419,7 @@
   /* ---------- game state ---------- */
   let S, presents, particles, popups, trail;
   function reset() {
-    S = { t: 0, score: 0, combo: 0, delivered: 0, state: 'play', cool: 0, dropped: false, hintA: 1, armT: 0, pulse: 0, shake: 0, wonT: 0, trailT: 0, worldX: 0, bob: 0 };
+    S = { t: 0, score: 0, combo: 0, delivered: 0, state: 'play', left: MAX_GIFTS, cool: 0, dropped: false, hintA: 1, armT: 0, pulse: 0, shake: 0, wonT: 0, trailT: 0, worldX: 0, bob: 0 };
     presents = []; particles = []; popups = []; trail = [];
     houses = INIT.map(([x, k, h]) => mkHouse(x, k, h)); lastTotal = 178; lastKey = 'ochre';
     while (houses[houses.length - 1].x < W + 140) nextHouse();
@@ -444,8 +445,8 @@
 
   /* ---------- actions ---------- */
   function drop() {
-    if (S.state !== 'play' || S.cool > 0) return;
-    S.cool = 0.3; S.dropped = true; S.armT = 0.35;
+    if (S.state !== 'play' || S.cool > 0 || S.left <= 0) return;
+    S.left--; S.cool = 0.3; S.dropped = true; S.armT = 0.35;
     presents.push({ x: DROP_X, y: SLEIGH_Y + 92 + S.bob, vx: -14, vy: 60, rot: 0, vr: rnd(-5, 5) });
     particles.push({ k: 'x', x: DROP_X, y: SLEIGH_Y + 90 + S.bob, vx: -VW * .5, vy: 0, age: 0, life: .3, r: 7, col: '#ffffff', rot: .4 });
     sfx.drop();
@@ -468,6 +469,9 @@
     if (resetCombo) S.combo = 0;
     sfx.miss();
   }
+  function lose() {
+    S.state = 'lost'; S.wonT = 0; S.combo = 0; sfx.miss();
+  }
   function win() {
     S.state = 'won'; S.wonT = 0; sfx.win();
     const cols = ['#ff5a4f', '#ffd24a', '#6be28a', '#6aa8ff', '#ff9a3c', '#ff7fc0', '#ffffff'];
@@ -480,7 +484,7 @@
     S.bob = Math.sin(S.t * 2.1) * 5;
     S.cool = Math.max(0, S.cool - dt); S.armT = Math.max(0, S.armT - dt); S.pulse = Math.max(0, S.pulse - dt * 3.2);
     if (S.dropped) S.hintA = Math.max(0, S.hintA - dt * 1.6);
-    if (S.state === 'won') S.wonT += dt;
+    if (S.state === 'won' || S.state === 'lost') S.wonT += dt;
 
     for (const h of houses) {
       h.x -= VW * dt;
@@ -526,6 +530,7 @@
       if (!p.dead && p.y + 7 >= GROUND - 2) { miss(p.x, GROUND - 4, true); p.dead = true; }
     }
     presents = presents.filter(p => !p.dead && p.x > -30);
+    if (S.state === 'play' && S.left <= 0 && presents.length === 0) lose();
 
     for (const q of particles) {
       q.age += dt;
@@ -1023,6 +1028,10 @@
     const txt = S.delivered + '/' + GOAL;
     ctx.font = '700 23px ' + FONT; const tw = ctx.measureText(txt).width;
     ctx.fillStyle = '#fff'; ctx.textAlign = 'right'; T(txt, 938, 56); ctx.textAlign = 'left';
+    const low = S.left <= 4;
+    ctx.font = '700 9px ' + FONT; ctx.fillStyle = low ? '#ff7a6b' : '#d6d5e8'; ctx.textAlign = 'right';
+    T('GIFTS LEFT ' + S.left + '/' + MAX_GIFTS, 938, 80); ctx.textAlign = 'left';
+    ctx.font = '700 23px ' + FONT;
     const gx = 938 - tw - 10 - 22, gy = 34;
     ctx.fillStyle = '#e5a540'; rr(gx + 1, gy + 7, 20, 16, 3); ctx.fill();
     ctx.fillStyle = '#c98a2d'; ctx.fillRect(gx + 8.5, gy + 7, 5, 16); ctx.fillRect(gx + 1, gy + 12.5, 20, 3.5);
@@ -1053,14 +1062,17 @@
     T('MENU · ESC', m.x + m.w / 2, m.y + 15.3); ctx.textAlign = 'left';
   }
   function drawWin() {
+    const won = S.state === 'won';
     const a = clamp(S.wonT / .6, 0, 1);
     ctx.fillStyle = 'rgba(10,12,38,' + (0.6 * a) + ')'; ctx.fillRect(0, 0, W, H);
     ctx.globalAlpha = a; ctx.textAlign = 'center';
-    ctx.fillStyle = '#ffffff'; ctx.font = '700 30px ' + FONT; T('Every house delivered', 480, 218);
-    ctx.fillStyle = '#e9e7f4'; ctx.font = '700 16px ' + FONT; T('Final score  ' + fmt(S.score), 480, 256);
+    ctx.fillStyle = won ? '#ffffff' : '#ff9a8c'; ctx.font = '700 30px ' + FONT; T(won ? 'Every house delivered' : 'Out of presents', 480, 218);
+    ctx.fillStyle = '#e9e7f4'; ctx.font = '700 16px ' + FONT;
+    if (!won) T('Delivered  ' + S.delivered + ' / ' + GOAL + ' houses', 480, 250);
+    T('Final score  ' + fmt(S.score), 480, won ? 256 : 278);
     const pulse = .6 + .4 * Math.sin(S.t * 3.2);
     ctx.globalAlpha = a * pulse; ctx.fillStyle = '#f0a63a'; ctx.font = '700 12px ' + FONT;
-    T((COARSE ? 'TAP' : 'SPACE') + ' to play again  ·  ESC for menu', 480, 296);
+    T((COARSE ? 'TAP' : 'SPACE') + ' to play again  ·  ESC for menu', 480, won ? 296 : 318);
     ctx.globalAlpha = 1; ctx.textAlign = 'left';
   }
 
@@ -1211,7 +1223,7 @@
     ctx.fillStyle = '#4a2a14'; spaced(title, 480 - tw / 2 + 1.5, sy + 49.5, 2.5);
     ctx.fillStyle = '#fbf2da'; spaced(title, 480 - tw / 2, sy + 48, 2.5);
     ctx.textAlign = 'center'; ctx.fillStyle = '#f2c14e'; ctx.font = '700 9px ' + FONT;
-    const sub = 'DELIVER ' + GOAL + ' PRESENTS', stw = spacedWidth(sub, 3);
+    const sub = 'DELIVER ' + GOAL + ' WITH ' + MAX_GIFTS + ' GIFTS', stw = spacedWidth(sub, 3);
     ctx.textAlign = 'left'; spaced(sub, 480 - stw / 2, sy + 66, 3);
     // holly corner
     for (const [hx, hy, m] of [[sx + 6, sy + 6, 1], [sx + sw - 6, sy + 6, -1]]) {
@@ -1268,7 +1280,7 @@
     drawSleigh(S.t);
     drawFx();
     drawHud();
-    if (S.state === 'won') drawWin();
+    if (S.state === 'won' || S.state === 'lost') drawWin();
   }
 
   function draw() {
@@ -1295,7 +1307,7 @@
   function press() {
     audio(); MUSIC.start();
     if (S.state === 'menu') activate(menuSel);
-    else if (S.state === 'won') { if (S.wonT > .8) reset(); }
+    else if (S.state === 'won' || S.state === 'lost') { if (S.wonT > .8) reset(); }
     else drop();
   }
   window.addEventListener('keydown', e => {
