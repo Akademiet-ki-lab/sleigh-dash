@@ -8,6 +8,7 @@
     "build": "node build.mjs"
   },
   "devDependencies": {
+    "esbuild": "^0.28.2",
     "javascript-obfuscator": "^5.1.0"
   }
 }

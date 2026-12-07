@@ -3,6 +3,7 @@
 import { readFileSync, writeFileSync, mkdirSync, cpSync, rmSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import JavaScriptObfuscator from 'javascript-obfuscator';
+import { transformSync } from 'esbuild';
 
 rmSync('public', { recursive: true, force: true });
 mkdirSync('public', { recursive: true });
@@ -33,9 +34,25 @@ const hash = createHash('sha256').update(obfuscated).digest('hex').slice(0, 10);
 const file = `g-${hash}.js`;
 writeFileSync(`public/${file}`, obfuscated);
 
-const html = readFileSync('src/index.html', 'utf8');
-if (!html.includes('src="game.js"')) throw new Error('src/index.html mangler <script src="game.js">');
-writeFileSync('public/index.html', html.replace('src="game.js"', `src="${file}"`));
+// CSS ut av HTML-en, minimert
+const css = transformSync(readFileSync('src/style.css', 'utf8'), { loader: 'css', minify: true }).code;
+const cssFile = `s-${createHash('sha256').update(css).digest('hex').slice(0, 10)}.css`;
+writeFileSync(`public/${cssFile}`, css);
+
+// Streng CSP: ingen inline script/stil, ingen eksterne kilder. Holdes lik med vercel.json
+// (som i tillegg setter frame-ancestors, som ikke virker i <meta>).
+const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; " +
+  "connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; " +
+  "base-uri 'none'; form-action 'none'";
+
+let html = readFileSync('src/index.html', 'utf8');
+for (const [needle, repl] of [['src="game.js"', `src="${file}"`], ['href="style.css"', `href="${cssFile}"`]]) {
+  if (!html.includes(needle)) throw new Error(`src/index.html mangler ${needle}`);
+  html = html.replace(needle, repl);
+}
+html = html.replace('<meta charset="utf-8">', `<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="${CSP}">`);
+if (/<style|\sstyle=|<script>|\son\w+=/i.test(html)) throw new Error('HTML inneholder fortsatt inline kode/stil');
+writeFileSync('public/index.html', html);
 cpSync('src/fonts', 'public/fonts', { recursive: true });
 
-console.log(`bygget public/ (${file}, ${(obfuscated.length / 1024).toFixed(0)} kB fra ${(source.length / 1024).toFixed(0)} kB kilde)`);
+console.log(`bygget public/ (${file} ${(obfuscated.length / 1024).toFixed(0)} kB, ${cssFile} ${(css.length / 1024).toFixed(1)} kB)`);
